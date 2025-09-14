@@ -1,0 +1,10 @@
+name: Main Branch CI
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  ci:
+    name: Run CI
+    uses: ./.github/workflows/ci.yml
