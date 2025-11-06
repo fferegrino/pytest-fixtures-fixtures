@@ -71,14 +71,14 @@ add_zero,5,0,5
 ```
 
 ```python
-@parametrize_from_fixture("data.csv")
+@parametrize_from("data.csv")
 def test_addition(a, b, c):
     assert int(a) + int(b) == int(c)
 ```
 
 Will be expanded into three tests, each with different values for `a`, `b`, and `c` based on the data in the fixture file.
 
-You can read more about how to use the `parametrize_from_fixture` decorator in the [Parametrize](docs/parametrize.md) docs.
+You can read more about how to use the `parametrize_from` decorator in the [Parametrize](docs/parametrize.md) docs.
 
 ## A good example
 

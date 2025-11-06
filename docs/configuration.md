@@ -109,7 +109,7 @@ pytest tests/integration/ --fixtures-fixtures-path=tests/fixtures/integration
 
 ## Configuration for Parametrization
 
-The `parametrize_from_fixture` decorator does not work at test runtime as tests need to be discovered before they are run, so you have several options to configure the fixtures directory for parametrization.
+The `parametrize_from` decorator does not work at test runtime as tests need to be discovered before they are run, so you have several options to configure the fixtures directory for parametrization.
 
 ### Option 1: Environment Variable (Recommended)
 
@@ -138,18 +138,30 @@ PYTEST_FIXTURES_FIXTURES_PATH_PARAMETRIZE=/path/to/shared/fixtures
 Override the fixtures directory for specific tests by passing the `fixtures_dir` argument to the decorator:
 
 ```python
-from pytest_fixtures_fixtures import parametrize_from_fixture
+from pytest_fixtures_fixtures import parametrize_from
 
 # Uses the default or environment-configured fixtures directory
-@parametrize_from_fixture("test_data.csv")
+@parametrize_from("test_data.csv")
 def test_with_configured_path(a, b, c):
     assert int(a) + int(b) == int(c)
 
 # Override for specific test
-@parametrize_from_fixture("test_data.csv", fixtures_dir="custom/path")
+@parametrize_from("test_data.csv", fixtures_dir="custom/path")
 def test_with_custom_path(a, b, c):
     assert int(a) + int(b) == int(c)
 ```
+
+!!! tip "Using the Alias"
+
+    You can also use the longer `parametrize_from_fixture` alias if you prefer:
+
+    ```python
+    from pytest_fixtures_fixtures import parametrize_from_fixture
+
+    @parametrize_from_fixture("test_data.csv", fixtures_dir="custom/path")
+    def test_with_custom_path(a, b, c):
+        assert int(a) + int(b) == int(c)
+    ```
 
 ### Configuration Precedence
 
@@ -181,15 +193,19 @@ pytest tests/integration/
 
 ```python
 # Most tests use environment-configured path
-@parametrize_from_fixture("common_data.csv")
+@parametrize_from("common_data.csv")
 def test_common_functionality(value, expected):
     assert process(value) == expected
 
 # Special test uses custom fixtures
-@parametrize_from_fixture("edge_cases.json", fixtures_dir="tests/special_fixtures")
+@parametrize_from("edge_cases.json", fixtures_dir="tests/special_fixtures")
 def test_edge_cases(input_data, expected_output):
     assert handle_edge_case(input_data) == expected_output
 ```
+
+!!! note
+
+    Both `parametrize_from` and `parametrize_from_fixture` work identically - use whichever you prefer!
 
 **Example 3: CI/CD Configuration**
 

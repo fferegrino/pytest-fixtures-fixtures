@@ -1,6 +1,6 @@
 # Test Parametrization from Files
 
-The `parametrize_from_fixture` decorator allows you to parametrize tests using data from external files. This is particularly useful for data-driven testing where you want to separate test logic from test data.
+The `parametrize_from` decorator (also available as `parametrize_from_fixture`) allows you to parametrize tests using data from external files. This is particularly useful for data-driven testing where you want to separate test logic from test data.
 
 !!! warning
 
@@ -20,12 +20,24 @@ add_zero,5,0,5
 You can parametrize a test function like this:
 
 ```python
-from pytest_fixtures_fixtures import parametrize_from_fixture
+from pytest_fixtures_fixtures import parametrize_from
 
-@parametrize_from_fixture("data.csv")
+@parametrize_from("data.csv")
 def test_addition(a, b, c):
     assert int(a) + int(b) == int(c)
 ```
+
+!!! tip "Alias Available"
+
+    You can also use the longer name `parametrize_from_fixture` if you prefer:
+
+    ```python
+    from pytest_fixtures_fixtures import parametrize_from_fixture
+
+    @parametrize_from_fixture("data.csv")
+    def test_addition(a, b, c):
+        assert int(a) + int(b) == int(c)
+    ```
 
 This will expand into three separate tests:
 - `test_addition[add_positive]`
@@ -107,7 +119,7 @@ Results in: `test_addition[simple_addition]`, `test_addition[with_larger_numbers
 You can specify a different field name for test IDs:
 
 ```python
-@parametrize_from_fixture("test_data.csv", id_field="test_name")
+@parametrize_from("test_data.csv", id_field="test_name")
 def test_with_custom_id_field(param1, param2):
     # Uses 'test_name' column for test IDs
     pass
@@ -118,7 +130,7 @@ def test_with_custom_id_field(param1, param2):
 Set `id_field=None` to disable automatic ID extraction:
 
 ```python
-@parametrize_from_fixture("test_data.csv", id_field=None)
+@parametrize_from("test_data.csv", id_field=None)
 def test_with_default_ids(param1, param2):
     # Uses pytest's default ID generation
     pass
@@ -129,7 +141,7 @@ def test_with_default_ids(param1, param2):
 User-provided IDs always take precedence over file-based IDs:
 
 ```python
-@parametrize_from_fixture("test_data.csv", ids=["custom_1", "custom_2"])
+@parametrize_from("test_data.csv", ids=["custom_1", "custom_2"])
 def test_with_override_ids(param1, param2):
     # Uses custom_1, custom_2 regardless of file content
     pass
@@ -140,7 +152,7 @@ def test_with_override_ids(param1, param2):
 Override automatic format detection:
 
 ```python
-@parametrize_from_fixture("data.txt", file_format="csv")
+@parametrize_from("data.txt", file_format="csv")
 def test_explicit_format(param1, param2):
     # Treats data.txt as CSV regardless of extension
     pass
@@ -151,7 +163,7 @@ def test_explicit_format(param1, param2):
 Override the default fixtures directory:
 
 ```python
-@parametrize_from_fixture("test_data.csv", fixtures_dir="custom/fixtures")
+@parametrize_from("test_data.csv", fixtures_dir="custom/fixtures")
 def test_custom_dir(param1, param2):
     # Looks in custom/fixtures/ instead of tests/fixtures/
     pass
@@ -162,7 +174,7 @@ def test_custom_dir(param1, param2):
 The decorator supports all `pytest.mark.parametrize` options:
 
 ```python
-@parametrize_from_fixture(
+@parametrize_from(
     "test_data.csv",
     indirect=True,
     scope="class"
@@ -215,7 +227,7 @@ case_3,5,6,11
 
 Update test:
 ```python
-@parametrize_from_fixture("addition_tests.csv")
+@parametrize_from("addition_tests.csv")
 def test_addition(a, b, expected):
     assert int(a) + int(b) == int(expected)
 ```

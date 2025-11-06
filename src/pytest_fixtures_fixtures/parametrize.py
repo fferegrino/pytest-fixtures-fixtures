@@ -43,7 +43,7 @@ Example:
 """
 
 
-def parametrize_from_fixture(  # noqa: C901
+def parametrize_from(  # noqa: C901
     fixture_name: str,
     *,
     file_format: str = "auto",
@@ -98,7 +98,7 @@ def parametrize_from_fixture(  # noqa: C901
 
         Usage:
         ```python
-        @parametrize_from_fixture("data.csv")
+        @parametrize_from("data.csv")
         def test_something(value, expected):
             # Runs with test IDs: test_case_1, test_case_2
             assert value != expected
@@ -151,6 +151,10 @@ def parametrize_from_fixture(  # noqa: C901
         return pytest.mark.parametrize(**parametrize_kwargs)(og_test_func)
 
     return decorator
+
+
+# Alias for parametrize_from
+parametrize_from_fixture = parametrize_from
 
 
 def _get_fixtures_path(fixtures_dir: str | Path | None = None) -> Path:

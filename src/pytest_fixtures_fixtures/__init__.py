@@ -1,6 +1,6 @@
 """Handy fixtures to access your fixtures."""
 
-from .parametrize import parametrize_from_fixture
+from .parametrize import parametrize_from, parametrize_from_fixture
 from .protocols import (
     FixturePath,
     ReadCsvDictFixture,
@@ -14,6 +14,7 @@ from .protocols import (
 __version__ = "0.3.4"
 
 __all__ = [
+    "parametrize_from",
     "parametrize_from_fixture",
     "FixturePath",
     "ReadFixture",

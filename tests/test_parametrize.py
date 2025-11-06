@@ -1,40 +1,40 @@
-"""Tests for parametrize_from_fixture decorator."""
+"""Tests for parametrize_from decorator."""
 
 import json
 import os
 from unittest.mock import patch
 
-from pytest_fixtures_fixtures.parametrize import _get_fixtures_path, parametrize_from_fixture
+from pytest_fixtures_fixtures.parametrize import _get_fixtures_path, parametrize_from
 
 
 def assert_all_ints(*value):
     assert all(isinstance(v, int) for v in value)
 
 
-@parametrize_from_fixture("it_is_a_csv.xyz", file_format="csv")
+@parametrize_from("it_is_a_csv.xyz", file_format="csv")
 def test_explicit_format(a, b, c):
     """Test parametrization with explicit file format."""
     assert int(a) + int(b) == int(c)
 
 
 class TestFilesWithIds:
-    @parametrize_from_fixture("test_data.csv")
+    @parametrize_from("test_data.csv")
     def test_sum_three_numbers_csv_with_ids(self, a, b, c):
         assert int(a) + int(b) == int(c)
 
-    @parametrize_from_fixture("test_data.json")
+    @parametrize_from("test_data.json")
     def test_sum_three_numbers_json_with_ids(self, a, b, c):
         """Test parametrization from JSON file with IDs."""
         assert_all_ints(a, b, c)
         assert a + b == c
 
-    @parametrize_from_fixture("test_data.yaml")
+    @parametrize_from("test_data.yaml")
     def test_sum_three_numbers_yaml_with_ids(self, a, b, c):
         """Test parametrization from YAML file with IDs."""
         assert_all_ints(a, b, c)
         assert a + b == c
 
-    @parametrize_from_fixture("test_data.jsonl")
+    @parametrize_from("test_data.jsonl")
     def test_sum_three_numbers_jsonl_with_ids(self, a, b, c):
         """Test parametrization from JSONL file with IDs."""
         assert_all_ints(a, b, c)
@@ -42,30 +42,30 @@ class TestFilesWithIds:
 
 
 class TestFilesWithoutIds:
-    @parametrize_from_fixture("no_id_data.csv")
+    @parametrize_from("no_id_data.csv")
     def test_sum_three_numbers_csv_no_ids(self, a, b, c):
         assert int(a) + int(b) == int(c)
 
-    @parametrize_from_fixture("no_id_data.json")
+    @parametrize_from("no_id_data.json")
     def test_sum_three_numbers_json_no_ids(self, a, b, c):
         """Test parametrization from JSON file without IDs."""
         assert_all_ints(a, b, c)
         assert a + b == c
 
-    @parametrize_from_fixture("no_id_data.yaml")
+    @parametrize_from("no_id_data.yaml")
     def test_sum_three_numbers_yaml_no_ids(self, a, b, c):
         """Test parametrization from YAML file with IDs."""
         assert_all_ints(a, b, c)
         assert a + b == c
 
-    @parametrize_from_fixture("no_id_data.jsonl")
+    @parametrize_from("no_id_data.jsonl")
     def test_sum_three_numbers_jsonl_no_ids(self, a, b, c):
         """Test parametrization from JSONL file with IDs."""
         assert_all_ints(a, b, c)
         assert a + b == c
 
 
-@parametrize_from_fixture("test_data.csv", ids=["user_id_1", "user_id_2", "user_id_3"])
+@parametrize_from("test_data.csv", ids=["user_id_1", "user_id_2", "user_id_3"])
 def test_user_ids_override_file_ids(a, b, c):
     """Test that user-provided IDs override file IDs."""
     assert int(a) + int(b) == int(c)
@@ -241,7 +241,7 @@ class TestGetFixturesPath:
 
 
 class TestParametrizeWithCustomFixturesPath:
-    """Integration tests for parametrize_from_fixture with custom fixtures paths."""
+    """Integration tests for parametrize_from with custom fixtures paths."""
 
     def test_parametrize_with_environment_variable(self, tmp_path):
         """Test that parametrization works with custom fixtures path from environment variable."""
@@ -255,7 +255,7 @@ class TestParametrizeWithCustomFixturesPath:
         # Set environment variable
         with patch.dict(os.environ, {"PYTEST_FIXTURES_FIXTURES_PATH_PARAMETRIZE": str(custom_fixtures)}):
             # Create a test function with the decorator
-            @parametrize_from_fixture("custom_test_data.csv")
+            @parametrize_from("custom_test_data.csv")
             def test_custom_path(a, b, c):
                 assert int(a) + int(b) == int(c)
 
@@ -282,7 +282,7 @@ class TestParametrizeWithCustomFixturesPath:
         test_file.write_text(json.dumps(test_data))
 
         # Create a test function with explicit fixtures_dir
-        @parametrize_from_fixture("explicit_test_data.json", fixtures_dir=str(custom_fixtures))
+        @parametrize_from("explicit_test_data.json", fixtures_dir=str(custom_fixtures))
         def test_explicit_path(x, y):
             assert isinstance(x, int)
             assert isinstance(y, int)
