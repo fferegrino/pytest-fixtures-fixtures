@@ -6,25 +6,28 @@ repo_name: fferegrino/pytest-fixtures-fixtures
 
 theme:
   name: material
+  icon:
+    logo: fontawesome/solid/file-import
   palette:
     # Palette toggle for light mode
     - scheme: default
       primary: blue
       accent: blue
       toggle:
-        icon: material/brightness-7
+        icon: fontawesome/solid/sun
         name: Switch to dark mode
     # Palette toggle for dark mode
     - scheme: slate
-      primary: blue
+      primary: gray
       accent: blue
       toggle:
-        icon: material/brightness-4
+        icon: fontawesome/solid/moon
         name: Switch to light mode
   features:
     - navigation.tabs
     - navigation.sections
     - navigation.expand
+    - navigation.footer
     - navigation.top
     - search.highlight
     - content.code.copy
@@ -52,6 +55,7 @@ plugins:
   - literate-nav:
       nav_file: summary.md
   - section-index
+  - social
   - mkdocstrings:
       handlers:
         python:
@@ -80,6 +84,10 @@ extra:
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/fferegrino/pytest-fixtures-fixtures
+
+    - icon: fontawesome/brands/python
+      link: https://pypi.org/project/pytest-fixtures-fixtures/
+
   version:
     provider: mike
   generator: false
