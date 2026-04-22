@@ -73,7 +73,7 @@ def fixtures_path(pytestconfig: pytest.Config, request: pytest.FixtureRequest) -
     fixtures_path = pytestconfig.getoption("fixtures_fixtures_path")
     if fixtures_path:
         return Path(fixtures_path).resolve()
-    return Path(pytestconfig.rootdir) / "tests" / "fixtures"
+    return pytestconfig.rootpath / "tests" / "fixtures"
 
 
 @pytest.fixture
