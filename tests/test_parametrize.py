@@ -205,9 +205,7 @@ class TestYamlUnsafeLoad:
         with pytest.raises(yaml.YAMLError):
             _read_yaml_for_parametrize(yaml_file, "utf-8")
 
-        param_names, param_values, test_ids = _read_yaml_for_parametrize(
-            yaml_file, "utf-8", unsafe_load=True
-        )
+        param_names, param_values, test_ids = _read_yaml_for_parametrize(yaml_file, "utf-8", unsafe_load=True)
         assert param_names == "value"
         assert param_values == [((1, 2),)]
         assert test_ids == ["c1"]

@@ -162,8 +162,7 @@ def parametrize_from(  # noqa: C901, PLR0913
 def parametrize_from_fixture(*args: Any, **kwargs: Any) -> Callable[[F], F]:
     """Forward to :func:`parametrize_from` and emit a DeprecationWarning (legacy name)."""
     warnings.warn(
-        "parametrize_from_fixture is deprecated and will be removed in a future release; "
-        "use parametrize_from instead.",
+        "parametrize_from_fixture is deprecated and will be removed in a future release; use parametrize_from instead.",
         DeprecationWarning,
         stacklevel=2,
     )
