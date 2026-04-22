@@ -43,13 +43,14 @@ Example:
 """
 
 
-def parametrize_from(  # noqa: C901
+def parametrize_from(  # noqa: C901, PLR0913
     fixture_name: str,
     *,
     file_format: str = "auto",
     encoding: str = "utf-8",
     fixtures_dir: str | Path | None = None,
     id_field: str | None = "id",
+    yaml_unsafe_load: bool = False,
     **kwargs: Any,
 ) -> Callable[[F], F]:
     """
@@ -65,6 +66,8 @@ def parametrize_from(  # noqa: C901
         encoding: Text encoding to use when reading the file (default: "utf-8").
         fixtures_dir: Override the fixtures directory path. If None, defaults to "tests/fixtures/".
         id_field: The field name to use for test IDs. If None, no test IDs will be used. Defaults to "id".
+        yaml_unsafe_load: If True, load YAML with yaml.FullLoader instead of SafeLoader.
+            Only use with trusted YAML content. Ignored for non-YAML formats. Defaults to False.
         **kwargs: Additional arguments passed to pytest.mark.parametrize.
 
     Returns:
@@ -137,7 +140,9 @@ def parametrize_from(  # noqa: C901
         elif detected_format == "jsonl":
             param_names, param_values, test_ids = _read_jsonl_for_parametrize(fixture_path, encoding, id_field)
         elif detected_format == "yaml":
-            param_names, param_values, test_ids = _read_yaml_for_parametrize(fixture_path, encoding, id_field)
+            param_names, param_values, test_ids = _read_yaml_for_parametrize(
+                fixture_path, encoding, id_field, unsafe_load=yaml_unsafe_load
+            )
         else:
             raise ValueError(f"Unsupported file format: {detected_format}")
 
@@ -262,13 +267,20 @@ def _read_jsonl_for_parametrize(file_path: Path, encoding: str, id_field: str | 
     return _build_fixture_data(data, id_field, f"JSONL file {file_path}")
 
 
-def _read_yaml_for_parametrize(file_path: Path, encoding: str, id_field: str | None = "id") -> FixtureData:
+def _read_yaml_for_parametrize(
+    file_path: Path,
+    encoding: str,
+    id_field: str | None = "id",
+    *,
+    unsafe_load: bool = False,
+) -> FixtureData:
     """Read YAML file and return parameter names, values, and optional test IDs for parametrize."""
     if yaml is None:
         raise ImportError("PyYAML is required for YAML fixtures. Install it: https://pypi.org/project/PyYAML/")
 
+    loader = yaml.FullLoader if unsafe_load else yaml.SafeLoader
     with open(file_path, encoding=encoding) as f:
-        data = yaml.load(f, Loader=yaml.SafeLoader)
+        data = yaml.load(f, Loader=loader)
 
     if not isinstance(data, list):
         raise ValueError(f"YAML file {file_path} must contain a list of objects")

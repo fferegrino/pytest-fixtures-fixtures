@@ -166,6 +166,31 @@ class TestHelperReaderFunctions:
         assert test_ids == ["yaml_1", "yaml_2"]
 
 
+class TestYamlUnsafeLoad:
+    """`parametrize_from` YAML reader honours yaml_unsafe_load."""
+
+    def test_unsafe_load_flag_uses_full_loader(self, tmp_path):
+        from pytest_fixtures_fixtures.parametrize import _read_yaml_for_parametrize
+
+        # A Python-tag timestamp requires FullLoader (SafeLoader rejects !!python tags
+        # but accepts plain timestamps, so use a tag that SafeLoader cannot construct).
+        yaml_file = tmp_path / "unsafe.yaml"
+        yaml_file.write_text("- {id: c1, value: !!python/tuple [1, 2]}\n")
+
+        import pytest
+        import yaml
+
+        with pytest.raises(yaml.YAMLError):
+            _read_yaml_for_parametrize(yaml_file, "utf-8")
+
+        param_names, param_values, test_ids = _read_yaml_for_parametrize(
+            yaml_file, "utf-8", unsafe_load=True
+        )
+        assert param_names == "value"
+        assert param_values == [((1, 2),)]
+        assert test_ids == ["c1"]
+
+
 class TestInconsistentIdField:
     """Regression tests: id_field must be present in every item or none."""
 
