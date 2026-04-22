@@ -3,6 +3,7 @@
 import csv
 import json
 import os
+import warnings
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, TypeAlias, TypeVar
@@ -158,8 +159,15 @@ def parametrize_from(  # noqa: C901, PLR0913
     return decorator
 
 
-# Alias for parametrize_from
-parametrize_from_fixture = parametrize_from
+def parametrize_from_fixture(*args: Any, **kwargs: Any) -> Callable[[F], F]:
+    """Forward to :func:`parametrize_from` and emit a DeprecationWarning (legacy name)."""
+    warnings.warn(
+        "parametrize_from_fixture is deprecated and will be removed in a future release; "
+        "use parametrize_from instead.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
+    return parametrize_from(*args, **kwargs)
 
 
 def _get_fixtures_path(fixtures_dir: str | Path | None = None) -> Path:

@@ -166,6 +166,28 @@ class TestHelperReaderFunctions:
         assert test_ids == ["yaml_1", "yaml_2"]
 
 
+class TestParametrizeFromFixtureAlias:
+    """The legacy `parametrize_from_fixture` name still works but warns."""
+
+    def test_alias_still_parametrizes(self, tmp_path):
+        import pytest
+
+        from pytest_fixtures_fixtures.parametrize import parametrize_from_fixture
+
+        fixtures_dir = tmp_path / "fixtures"
+        fixtures_dir.mkdir()
+        (fixtures_dir / "data.csv").write_text("a,b,c\n1,2,3\n")
+
+        with pytest.warns(DeprecationWarning, match="parametrize_from_fixture is deprecated"):
+
+            @parametrize_from_fixture("data.csv", fixtures_dir=str(fixtures_dir))
+            def test_func(a, b, c):
+                pass
+
+        marks = [m for m in test_func.pytestmark if m.name == "parametrize"]
+        assert marks and marks[0].kwargs["argvalues"] == [("1", "2", "3")]
+
+
 class TestYamlUnsafeLoad:
     """`parametrize_from` YAML reader honours yaml_unsafe_load."""
 
