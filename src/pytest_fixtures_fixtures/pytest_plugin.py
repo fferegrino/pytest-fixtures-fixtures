@@ -117,10 +117,10 @@ def path_for_fixture(fixtures_path: Path) -> FixturePath:
     """
 
     def _path_for_fixture(*fixture_name: str | os.PathLike[str], must_exist: bool = True) -> Path:
-        fixture_name = Path(*fixture_name)
-        path = fixtures_path / fixture_name
+        relative = Path(*fixture_name)
+        path = fixtures_path / relative
         if must_exist and not path.exists():
-            raise FileNotFoundError(f"Fixture {fixture_name} does not exist")
+            raise FileNotFoundError(f"Fixture {relative} does not exist")
         return path
 
     return _path_for_fixture
