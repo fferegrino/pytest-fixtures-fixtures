@@ -1,9 +1,15 @@
 import json
 
 import pytest
-import yaml
 
-from pytest_fixtures_fixtures import ReadJsonFixture, ReadJsonlFixture
+try:
+    import yaml
+except ImportError:
+    yaml = None
+
+yaml_required = pytest.mark.skipif(yaml is None, reason="PyYAML is not installed")
+
+from pytest_fixtures_fixtures import ReadJsonFixture, ReadJsonlFixture  # noqa: E402
 
 
 @pytest.fixture
@@ -244,6 +250,7 @@ def test_read_csv_dict_fixture_nonexistent_file(read_csv_dict_fixture):
         list(read_csv_dict_fixture("nonexistent.csv"))
 
 
+@yaml_required
 def test_read_yaml_fixture(read_yaml_fixture, temp_dir):
     """Test read_yaml_fixture with valid YAML file."""
     temp_dir_file = temp_dir / "test.yaml"
@@ -255,6 +262,7 @@ def test_read_yaml_fixture(read_yaml_fixture, temp_dir):
     assert actual == data
 
 
+@yaml_required
 def test_read_yaml_fixture_encoding(read_yaml_fixture, temp_dir):
     """Test read_yaml_fixture with different encoding."""
     data = {"message": "Hello 世界", "location": "São Paulo", "café": "François"}
@@ -266,6 +274,7 @@ def test_read_yaml_fixture_encoding(read_yaml_fixture, temp_dir):
     assert result == data
 
 
+@yaml_required
 def test_read_yaml_fixture_list(read_yaml_fixture, temp_dir):
     """Test read_yaml_fixture with YAML list."""
     data = [{"name": "Alice", "age": 30}, {"name": "Bob", "age": 25}]
@@ -277,6 +286,7 @@ def test_read_yaml_fixture_list(read_yaml_fixture, temp_dir):
     assert result == data
 
 
+@yaml_required
 def test_read_yaml_fixture_nested_structure(read_yaml_fixture, temp_dir):
     """Test read_yaml_fixture with complex nested YAML structure."""
     data = {
@@ -298,6 +308,7 @@ def test_read_yaml_fixture_nested_structure(read_yaml_fixture, temp_dir):
     assert len(result["servers"]) == 3
 
 
+@yaml_required
 def test_read_yaml_fixture_safe_vs_unsafe_load(read_yaml_fixture, temp_dir):
     """Test read_yaml_fixture with safe vs unsafe loading."""
     # Simple data that works with both loaders
@@ -315,6 +326,7 @@ def test_read_yaml_fixture_safe_vs_unsafe_load(read_yaml_fixture, temp_dir):
     assert result_unsafe == data
 
 
+@yaml_required
 def test_read_yaml_fixture_invalid_yaml(read_yaml_fixture, temp_dir):
     """Test read_yaml_fixture with invalid YAML raises error."""
     test_file = temp_dir / "invalid.yaml"
@@ -324,6 +336,7 @@ def test_read_yaml_fixture_invalid_yaml(read_yaml_fixture, temp_dir):
         read_yaml_fixture("invalid.yaml")
 
 
+@yaml_required
 def test_read_yaml_fixture_empty_file(read_yaml_fixture, temp_dir):
     """Test read_yaml_fixture with empty file returns None."""
     test_file = temp_dir / "empty.yaml"
@@ -333,6 +346,7 @@ def test_read_yaml_fixture_empty_file(read_yaml_fixture, temp_dir):
     assert result is None
 
 
+@yaml_required
 def test_read_yaml_fixture_nonexistent_file(read_yaml_fixture):
     """Test read_yaml_fixture with nonexistent file raises error."""
     with pytest.raises(FileNotFoundError):
@@ -355,6 +369,7 @@ def test_read_yaml_fixture_missing_pyyaml(path_for_fixture, temp_dir, monkeypatc
         yaml_fixture_func("test.yaml")
 
 
+@yaml_required
 def test_read_fixture_with_custom_yaml_deserialize(read_fixture, temp_dir):
     """Test read_fixture with custom YAML deserialization."""
     temp_dir_file = temp_dir / "test.yaml"
