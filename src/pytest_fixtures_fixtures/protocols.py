@@ -107,19 +107,20 @@ class ReadJsonFixture(Protocol):
         self,
         *fixture_name: str | os.PathLike[str],
         encoding: str = "utf-8",
-    ) -> dict:
+    ) -> Any:
         """
         Read and parse a JSON fixture file.
 
         This method reads JSON fixture files and automatically parses them
-        into Python dictionaries.
+        into Python objects.
 
         Args:
             *fixture_name: Components of the JSON fixture file path. Can be strings or path-like objects.
             encoding: Text encoding to use when reading the file (default: "utf-8").
 
         Returns:
-            The parsed JSON data as a Python dictionary.
+            The parsed JSON data. Typically a dict, but may be a list or any other
+            JSON-serializable value depending on the file contents.
 
         Raises:
             FileNotFoundError: If the fixture file doesn't exist.

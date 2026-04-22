@@ -207,7 +207,8 @@ def read_json_fixture(read_fixture: ReadFixture) -> ReadJsonFixture:
         encoding: Text encoding to use when reading the file (default: "utf-8").
 
     Returns:
-        dict: The parsed JSON data as a Python dictionary.
+        Any: The parsed JSON data. Typically a dict, but JSON permits a list, str, number,
+            bool, or null at the top level and those are all returned as-is.
 
     Raises:
         FileNotFoundError: If must_exist=True and the fixture file doesn't exist.
@@ -222,12 +223,12 @@ def read_json_fixture(read_fixture: ReadFixture) -> ReadJsonFixture:
             assert config["database"]["host"] == "localhost"
         ```
 
-        Reading user data from a JSON file:
+        Reading a top-level JSON list:
 
         ```python
-        def test_user_data(read_json_fixture):
+        def test_user_list(read_json_fixture):
             users = read_json_fixture("data", "users.json")
-            assert len(users["users"]) > 0
+            assert len(users) > 0
         ```
 
     """
@@ -235,7 +236,7 @@ def read_json_fixture(read_fixture: ReadFixture) -> ReadJsonFixture:
     def _read_json_fixture(
         *fixture_name: str | os.PathLike[str],
         encoding: str = "utf-8",
-    ) -> dict:
+    ) -> Any:
         return read_fixture(*fixture_name, encoding=encoding, deserialize=json.loads)
 
     return _read_json_fixture
