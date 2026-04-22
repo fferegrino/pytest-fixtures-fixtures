@@ -25,10 +25,6 @@ except ImportError:
 import pytest
 
 
-def pytest_configure(config: pytest.Config):
-    """Configure pytest plugin."""
-
-
 def pytest_addoption(parser: pytest.Parser):
     """Add pytest options."""
     parser.addoption(
