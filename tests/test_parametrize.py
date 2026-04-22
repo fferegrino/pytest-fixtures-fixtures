@@ -166,6 +166,66 @@ class TestHelperReaderFunctions:
         assert test_ids == ["yaml_1", "yaml_2"]
 
 
+class TestInconsistentIdField:
+    """Regression tests: id_field must be present in every item or none."""
+
+    def test_json_id_missing_in_later_item_raises(self, tmp_path):
+        import pytest
+
+        from pytest_fixtures_fixtures.parametrize import _read_json_for_parametrize
+
+        json_file = tmp_path / "partial_ids.json"
+        json_file.write_text(json.dumps([{"id": "a", "x": 1}, {"x": 2}]))
+
+        with pytest.raises(ValueError, match="'id' must be present in every item or none"):
+            _read_json_for_parametrize(json_file, "utf-8")
+
+    def test_json_id_only_in_later_item_raises(self, tmp_path):
+        import pytest
+
+        from pytest_fixtures_fixtures.parametrize import _read_json_for_parametrize
+
+        json_file = tmp_path / "trailing_ids.json"
+        json_file.write_text(json.dumps([{"x": 1}, {"id": "b", "x": 2}]))
+
+        with pytest.raises(ValueError, match="'id' must be present in every item or none"):
+            _read_json_for_parametrize(json_file, "utf-8")
+
+    def test_jsonl_id_missing_in_later_item_raises(self, tmp_path):
+        import pytest
+
+        from pytest_fixtures_fixtures.parametrize import _read_jsonl_for_parametrize
+
+        jsonl_file = tmp_path / "partial_ids.jsonl"
+        jsonl_file.write_text('{"id": "a", "x": 1}\n{"x": 2}\n')
+
+        with pytest.raises(ValueError, match="'id' must be present in every item or none"):
+            _read_jsonl_for_parametrize(jsonl_file, "utf-8")
+
+    def test_yaml_id_missing_in_later_item_raises(self, tmp_path):
+        import pytest
+        import yaml
+
+        from pytest_fixtures_fixtures.parametrize import _read_yaml_for_parametrize
+
+        yaml_file = tmp_path / "partial_ids.yaml"
+        yaml_file.write_text(yaml.dump([{"id": "a", "x": 1}, {"x": 2}]))
+
+        with pytest.raises(ValueError, match="'id' must be present in every item or none"):
+            _read_yaml_for_parametrize(yaml_file, "utf-8")
+
+    def test_error_message_includes_offending_indices(self, tmp_path):
+        import pytest
+
+        from pytest_fixtures_fixtures.parametrize import _read_json_for_parametrize
+
+        json_file = tmp_path / "multi_missing.json"
+        json_file.write_text(json.dumps([{"id": "a", "x": 1}, {"x": 2}, {"x": 3}]))
+
+        with pytest.raises(ValueError, match=r"\[1, 2\]"):
+            _read_json_for_parametrize(json_file, "utf-8")
+
+
 class TestGetFixturesPath:
     """Test the _get_fixtures_path function with various configurations."""
 
