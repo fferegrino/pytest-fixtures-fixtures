@@ -3,6 +3,7 @@
 import csv
 import json
 import os
+import warnings
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, TypeAlias, TypeVar
@@ -43,13 +44,14 @@ Example:
 """
 
 
-def parametrize_from(  # noqa: C901
+def parametrize_from(  # noqa: C901, PLR0913
     fixture_name: str,
     *,
     file_format: str = "auto",
     encoding: str = "utf-8",
     fixtures_dir: str | Path | None = None,
     id_field: str | None = "id",
+    yaml_unsafe_load: bool = False,
     **kwargs: Any,
 ) -> Callable[[F], F]:
     """
@@ -65,6 +67,8 @@ def parametrize_from(  # noqa: C901
         encoding: Text encoding to use when reading the file (default: "utf-8").
         fixtures_dir: Override the fixtures directory path. If None, defaults to "tests/fixtures/".
         id_field: The field name to use for test IDs. If None, no test IDs will be used. Defaults to "id".
+        yaml_unsafe_load: If True, load YAML with yaml.FullLoader instead of SafeLoader.
+            Only use with trusted YAML content. Ignored for non-YAML formats. Defaults to False.
         **kwargs: Additional arguments passed to pytest.mark.parametrize.
 
     Returns:
@@ -137,7 +141,9 @@ def parametrize_from(  # noqa: C901
         elif detected_format == "jsonl":
             param_names, param_values, test_ids = _read_jsonl_for_parametrize(fixture_path, encoding, id_field)
         elif detected_format == "yaml":
-            param_names, param_values, test_ids = _read_yaml_for_parametrize(fixture_path, encoding, id_field)
+            param_names, param_values, test_ids = _read_yaml_for_parametrize(
+                fixture_path, encoding, id_field, unsafe_load=yaml_unsafe_load
+            )
         else:
             raise ValueError(f"Unsupported file format: {detected_format}")
 
@@ -153,8 +159,14 @@ def parametrize_from(  # noqa: C901
     return decorator
 
 
-# Alias for parametrize_from
-parametrize_from_fixture = parametrize_from
+def parametrize_from_fixture(*args: Any, **kwargs: Any) -> Callable[[F], F]:
+    """Forward to :func:`parametrize_from` and emit a DeprecationWarning (legacy name)."""
+    warnings.warn(
+        "parametrize_from_fixture is deprecated and will be removed in a future release; use parametrize_from instead.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
+    return parametrize_from(*args, **kwargs)
 
 
 def _get_fixtures_path(fixtures_dir: str | Path | None = None) -> Path:
@@ -196,6 +208,49 @@ def _read_csv_for_parametrize(file_path: Path, encoding: str, id_field: str | No
         return param_names, param_values, test_ids
 
 
+_MAX_INDEX_PREVIEW = 5
+
+
+def _build_fixture_data(items: list, id_field: str | None, source_label: str) -> FixtureData:
+    """Validate items and assemble the FixtureData tuple used by parametrize_from."""
+    if not items:
+        raise ValueError(f"{source_label} contains no data")
+
+    for idx, item in enumerate(items):
+        if not isinstance(item, dict):
+            raise ValueError(f"{source_label}: item at index {idx} is not a mapping")
+
+    if id_field is not None:
+        id_presence = [id_field in item for item in items]
+        if any(id_presence) and not all(id_presence):
+            missing = [i for i, has in enumerate(id_presence) if not has]
+            preview = ", ".join(str(i) for i in missing[:_MAX_INDEX_PREVIEW])
+            if len(missing) > _MAX_INDEX_PREVIEW:
+                preview += ", ..."
+            raise ValueError(
+                f"{source_label}: {id_field!r} must be present in every item or none; "
+                f"missing in items at index [{preview}]"
+            )
+        has_ids = all(id_presence)
+    else:
+        has_ids = False
+
+    fieldnames = [k for k in items[0] if not (has_ids and k == id_field)]
+    expected_keys = set(fieldnames) | ({id_field} if has_ids else set())
+
+    for idx, item in enumerate(items):
+        if set(item.keys()) != expected_keys:
+            raise ValueError(
+                f"{source_label}: item at index {idx} has keys {sorted(item.keys())!r}, "
+                f"expected {sorted(expected_keys)!r}"
+            )
+
+    test_ids = [str(item[id_field]) for item in items] if has_ids else None
+    param_names = ",".join(fieldnames)
+    param_values = [tuple(item[field] for field in fieldnames) for item in items]
+    return param_names, param_values, test_ids
+
+
 def _read_json_for_parametrize(file_path: Path, encoding: str, id_field: str | None = "id") -> FixtureData:
     """Read JSON file and return parameter names, values, and optional test IDs for parametrize."""
     with open(file_path, encoding=encoding) as f:
@@ -204,38 +259,7 @@ def _read_json_for_parametrize(file_path: Path, encoding: str, id_field: str | N
     if not isinstance(data, list):
         raise ValueError(f"JSON file {file_path} must contain a list of objects")
 
-    if not data:
-        raise ValueError(f"JSON file {file_path} contains empty list")
-
-    # Get parameter names from the first object's keys
-    first_item = data[0]
-    if not isinstance(first_item, dict):
-        raise ValueError(f"JSON file {file_path} must contain a list of dictionaries")
-
-    fieldnames = list(first_item.keys())
-
-    # Check if there's an 'id' key for test IDs
-    test_ids = None
-    if id_field in fieldnames:
-        test_ids = [str(item[id_field]) for item in data]
-        # Remove 'id' from fieldnames
-        fieldnames = [field for field in fieldnames if field != id_field]
-
-    param_names = ",".join(fieldnames)
-
-    # Convert each dict to a tuple in field order (excluding 'id')
-    param_values = []
-    for item in data:
-        if not isinstance(item, dict):
-            raise ValueError(f"All items in JSON file {file_path} must be dictionaries")
-        expected_keys = set(fieldnames)
-        if id_field in item:
-            expected_keys.add(id_field)
-        if set(item.keys()) != expected_keys:
-            raise ValueError(f"All items in JSON file {file_path} must have the same keys")
-        param_values.append(tuple(item[field] for field in fieldnames))
-
-    return param_names, param_values, test_ids
+    return _build_fixture_data(data, id_field, f"JSON file {file_path}")
 
 
 def _read_jsonl_for_parametrize(file_path: Path, encoding: str, id_field: str | None = "id") -> FixtureData:
@@ -247,80 +271,25 @@ def _read_jsonl_for_parametrize(file_path: Path, encoding: str, id_field: str | 
             if clean_line:  # Skip empty lines
                 data.append(json.loads(clean_line))
 
-    if not data:
-        raise ValueError(f"JSONL file {file_path} contains no data")
-
-    # Get parameter names from the first object's keys
-    first_item = data[0]
-    if not isinstance(first_item, dict):
-        raise ValueError(f"JSONL file {file_path} must contain dictionaries")
-
-    fieldnames = list(first_item.keys())
-
-    # Check if there's an 'id' key for test IDs
-    test_ids = None
-    if id_field in fieldnames:
-        test_ids = [str(item[id_field]) for item in data]
-        # Remove 'id' from fieldnames
-        fieldnames = [field for field in fieldnames if field != id_field]
-
-    param_names = ",".join(fieldnames)
-
-    # Convert each dict to a tuple in field order (excluding 'id')
-    param_values = []
-    for item in data:
-        if not isinstance(item, dict):
-            raise ValueError(f"All items in JSONL file {file_path} must be dictionaries")
-        expected_keys = set(fieldnames)
-        if id_field in item:
-            expected_keys.add(id_field)
-        if set(item.keys()) != expected_keys:
-            raise ValueError(f"All items in JSONL file {file_path} must have the same keys")
-        param_values.append(tuple(item[field] for field in fieldnames))
-
-    return param_names, param_values, test_ids
+    return _build_fixture_data(data, id_field, f"JSONL file {file_path}")
 
 
-def _read_yaml_for_parametrize(file_path: Path, encoding: str, id_field: str | None = "id") -> FixtureData:
+def _read_yaml_for_parametrize(
+    file_path: Path,
+    encoding: str,
+    id_field: str | None = "id",
+    *,
+    unsafe_load: bool = False,
+) -> FixtureData:
     """Read YAML file and return parameter names, values, and optional test IDs for parametrize."""
     if yaml is None:
         raise ImportError("PyYAML is required for YAML fixtures. Install it: https://pypi.org/project/PyYAML/")
 
+    loader = yaml.FullLoader if unsafe_load else yaml.SafeLoader
     with open(file_path, encoding=encoding) as f:
-        data = yaml.load(f, Loader=yaml.SafeLoader)
+        data = yaml.load(f, Loader=loader)
 
     if not isinstance(data, list):
         raise ValueError(f"YAML file {file_path} must contain a list of objects")
 
-    if not data:
-        raise ValueError(f"YAML file {file_path} contains empty list")
-
-    # Get parameter names from the first object's keys
-    first_item = data[0]
-    if not isinstance(first_item, dict):
-        raise ValueError(f"YAML file {file_path} must contain a list of dictionaries")
-
-    fieldnames = list(first_item.keys())
-
-    # Check if there's an 'id' key for test IDs
-    test_ids = None
-    if id_field in fieldnames:
-        test_ids = [str(item[id_field]) for item in data]
-        # Remove 'id' from fieldnames
-        fieldnames = [field for field in fieldnames if field != id_field]
-
-    param_names = ",".join(fieldnames)
-
-    # Convert each dict to a tuple in field order (excluding 'id')
-    param_values = []
-    for item in data:
-        if not isinstance(item, dict):
-            raise ValueError(f"All items in YAML file {file_path} must be dictionaries")
-        expected_keys = set(fieldnames)
-        if id_field in item:
-            expected_keys.add(id_field)
-        if set(item.keys()) != expected_keys:
-            raise ValueError(f"All items in YAML file {file_path} must have the same keys")
-        param_values.append(tuple(item[field] for field in fieldnames))
-
-    return param_names, param_values, test_ids
+    return _build_fixture_data(data, id_field, f"YAML file {file_path}")

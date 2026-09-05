@@ -15,7 +15,7 @@ help: ## Show available targets
 	@echo "  bump-major       - Bump major version (commit + tag)"
 	@echo "  fmt              - Format code"
 	@echo "  lint             - Lint code"
-	@echo "  test             - Run tests"
+	@echo "  test / tests     - Run tests"
 
 check-clean: ## Ensure git working tree is clean
 	@if [ -n "$$(git status --porcelain)" ]; then \
@@ -48,5 +48,5 @@ fmt:
 lint:
 	$(RUFF) check .
 
-test:
+test tests:
 	$(PYTEST) tests/

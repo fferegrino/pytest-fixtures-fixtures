@@ -166,6 +166,111 @@ class TestHelperReaderFunctions:
         assert test_ids == ["yaml_1", "yaml_2"]
 
 
+class TestParametrizeFromFixtureAlias:
+    """The legacy `parametrize_from_fixture` name still works but warns."""
+
+    def test_alias_still_parametrizes(self, tmp_path):
+        import pytest
+
+        from pytest_fixtures_fixtures.parametrize import parametrize_from_fixture
+
+        fixtures_dir = tmp_path / "fixtures"
+        fixtures_dir.mkdir()
+        (fixtures_dir / "data.csv").write_text("a,b,c\n1,2,3\n")
+
+        with pytest.warns(DeprecationWarning, match="parametrize_from_fixture is deprecated"):
+
+            @parametrize_from_fixture("data.csv", fixtures_dir=str(fixtures_dir))
+            def test_func(a, b, c):
+                pass
+
+        marks = [m for m in test_func.pytestmark if m.name == "parametrize"]
+        assert marks and marks[0].kwargs["argvalues"] == [("1", "2", "3")]
+
+
+class TestYamlUnsafeLoad:
+    """`parametrize_from` YAML reader honours yaml_unsafe_load."""
+
+    def test_unsafe_load_flag_uses_full_loader(self, tmp_path):
+        from pytest_fixtures_fixtures.parametrize import _read_yaml_for_parametrize
+
+        # A Python-tag timestamp requires FullLoader (SafeLoader rejects !!python tags
+        # but accepts plain timestamps, so use a tag that SafeLoader cannot construct).
+        yaml_file = tmp_path / "unsafe.yaml"
+        yaml_file.write_text("- {id: c1, value: !!python/tuple [1, 2]}\n")
+
+        import pytest
+        import yaml
+
+        with pytest.raises(yaml.YAMLError):
+            _read_yaml_for_parametrize(yaml_file, "utf-8")
+
+        param_names, param_values, test_ids = _read_yaml_for_parametrize(yaml_file, "utf-8", unsafe_load=True)
+        assert param_names == "value"
+        assert param_values == [((1, 2),)]
+        assert test_ids == ["c1"]
+
+
+class TestInconsistentIdField:
+    """Regression tests: id_field must be present in every item or none."""
+
+    def test_json_id_missing_in_later_item_raises(self, tmp_path):
+        import pytest
+
+        from pytest_fixtures_fixtures.parametrize import _read_json_for_parametrize
+
+        json_file = tmp_path / "partial_ids.json"
+        json_file.write_text(json.dumps([{"id": "a", "x": 1}, {"x": 2}]))
+
+        with pytest.raises(ValueError, match="'id' must be present in every item or none"):
+            _read_json_for_parametrize(json_file, "utf-8")
+
+    def test_json_id_only_in_later_item_raises(self, tmp_path):
+        import pytest
+
+        from pytest_fixtures_fixtures.parametrize import _read_json_for_parametrize
+
+        json_file = tmp_path / "trailing_ids.json"
+        json_file.write_text(json.dumps([{"x": 1}, {"id": "b", "x": 2}]))
+
+        with pytest.raises(ValueError, match="'id' must be present in every item or none"):
+            _read_json_for_parametrize(json_file, "utf-8")
+
+    def test_jsonl_id_missing_in_later_item_raises(self, tmp_path):
+        import pytest
+
+        from pytest_fixtures_fixtures.parametrize import _read_jsonl_for_parametrize
+
+        jsonl_file = tmp_path / "partial_ids.jsonl"
+        jsonl_file.write_text('{"id": "a", "x": 1}\n{"x": 2}\n')
+
+        with pytest.raises(ValueError, match="'id' must be present in every item or none"):
+            _read_jsonl_for_parametrize(jsonl_file, "utf-8")
+
+    def test_yaml_id_missing_in_later_item_raises(self, tmp_path):
+        import pytest
+        import yaml
+
+        from pytest_fixtures_fixtures.parametrize import _read_yaml_for_parametrize
+
+        yaml_file = tmp_path / "partial_ids.yaml"
+        yaml_file.write_text(yaml.dump([{"id": "a", "x": 1}, {"x": 2}]))
+
+        with pytest.raises(ValueError, match="'id' must be present in every item or none"):
+            _read_yaml_for_parametrize(yaml_file, "utf-8")
+
+    def test_error_message_includes_offending_indices(self, tmp_path):
+        import pytest
+
+        from pytest_fixtures_fixtures.parametrize import _read_json_for_parametrize
+
+        json_file = tmp_path / "multi_missing.json"
+        json_file.write_text(json.dumps([{"id": "a", "x": 1}, {"x": 2}, {"x": 3}]))
+
+        with pytest.raises(ValueError, match=r"\[1, 2\]"):
+            _read_json_for_parametrize(json_file, "utf-8")
+
+
 class TestGetFixturesPath:
     """Test the _get_fixtures_path function with various configurations."""
 

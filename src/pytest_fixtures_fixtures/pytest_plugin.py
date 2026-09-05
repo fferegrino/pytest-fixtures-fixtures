@@ -25,10 +25,6 @@ except ImportError:
 import pytest
 
 
-def pytest_configure(config: pytest.Config):
-    """Configure pytest plugin."""
-
-
 def pytest_addoption(parser: pytest.Parser):
     """Add pytest options."""
     parser.addoption(
@@ -73,7 +69,7 @@ def fixtures_path(pytestconfig: pytest.Config, request: pytest.FixtureRequest) -
     fixtures_path = pytestconfig.getoption("fixtures_fixtures_path")
     if fixtures_path:
         return Path(fixtures_path).resolve()
-    return Path(pytestconfig.rootdir) / "tests" / "fixtures"
+    return pytestconfig.rootpath / "tests" / "fixtures"
 
 
 @pytest.fixture
@@ -121,10 +117,10 @@ def path_for_fixture(fixtures_path: Path) -> FixturePath:
     """
 
     def _path_for_fixture(*fixture_name: str | os.PathLike[str], must_exist: bool = True) -> Path:
-        fixture_name = Path(*fixture_name)
-        path = fixtures_path / fixture_name
+        relative = Path(*fixture_name)
+        path = fixtures_path / relative
         if must_exist and not path.exists():
-            raise FileNotFoundError(f"Fixture {fixture_name} does not exist")
+            raise FileNotFoundError(f"Fixture {relative} does not exist")
         return path
 
     return _path_for_fixture
@@ -211,7 +207,8 @@ def read_json_fixture(read_fixture: ReadFixture) -> ReadJsonFixture:
         encoding: Text encoding to use when reading the file (default: "utf-8").
 
     Returns:
-        dict: The parsed JSON data as a Python dictionary.
+        Any: The parsed JSON data. Typically a dict, but JSON permits a list, str, number,
+            bool, or null at the top level and those are all returned as-is.
 
     Raises:
         FileNotFoundError: If must_exist=True and the fixture file doesn't exist.
@@ -226,12 +223,12 @@ def read_json_fixture(read_fixture: ReadFixture) -> ReadJsonFixture:
             assert config["database"]["host"] == "localhost"
         ```
 
-        Reading user data from a JSON file:
+        Reading a top-level JSON list:
 
         ```python
-        def test_user_data(read_json_fixture):
+        def test_user_list(read_json_fixture):
             users = read_json_fixture("data", "users.json")
-            assert len(users["users"]) > 0
+            assert len(users) > 0
         ```
 
     """
@@ -239,7 +236,7 @@ def read_json_fixture(read_fixture: ReadFixture) -> ReadJsonFixture:
     def _read_json_fixture(
         *fixture_name: str | os.PathLike[str],
         encoding: str = "utf-8",
-    ) -> dict:
+    ) -> Any:
         return read_fixture(*fixture_name, encoding=encoding, deserialize=json.loads)
 
     return _read_json_fixture
